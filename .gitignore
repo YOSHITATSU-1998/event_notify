@@ -150,3 +150,6 @@ $RECYCLE.BIN/
 # Confidential Documents (contains company names)
 # ============================================================
 仕様書・完了書/
+
+# Local memos / audit notes
+docs/memos/
