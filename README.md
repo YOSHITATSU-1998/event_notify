@@ -1,4 +1,4 @@
-# 福岡イベント自動通知システム Ver.4.13
+# 福岡イベント自動通知システム Ver.4.14
 
 **公開ポータルURL**: [https://fukuoka-events-calendar.com/portal](https://fukuoka-events-calendar.com/portal)
 
@@ -45,7 +45,8 @@
 ```
 event_notify/
 ├── calendar/              # Next.js カレンダーアプリ（Vercel連携用フロントエンド）
-│   ├── src/app/           #   ページ・レイアウト群 (page.tsx, layout.tsx, etc.)
+│   ├── src/app/           #   ページ・レイアウト・APIルート群 (page.tsx, api/events/route.ts, etc.)
+│   ├── src/lib/           #   共通クライアント・APIヘルパー (supabase.ts, eventsApi.ts, etc.)
 │   └── package.json       #   Node.js 依存関係・設定ファイル
 ├── scrapers/              # データ取得モジュール（8会場分）
 │   ├── marinemesse_a.py   #   A館  — CMS API (薄いラッパー)
@@ -538,6 +539,7 @@ CREATE TABLE events (
 | **4.12.1** | **有料制限緩和環境での耐久負荷テストおよび自動リトライ堅牢化**: お支払い情報設定によるクォータ制限解放環境下で、ノーウェイト10日分連続耐久テストを実施。API制限（429）発生時の自動待機リトライロジックを実装し、GitHub Actions自動化時のタイムアウト懸念を解消。検索による元データの自律的ファクトチェック・日程ズレの看破能力を実証。 |
 | **4.12.2** | **会場データ照合メンテナンス＆アビスパ福岡スクレイパーUI改修対応**: 全8会場の登録名・URL・実際のHPの照合検証を実施。アビスパ福岡公式HPのテーブル構造（`<table>`）からカード型構造（`<div class="fixture-row">`）へのUI改修に伴い、ベスト電器スタジアムのスクレイパーを刷新・復旧。 |
 | **4.13** | **ChatGPT公式情報照合用 監査ログ（Today Event Audit）生成・Artifact保存システムの実装**: 外部AI（ChatGPT等）による日々の公式情報突合・ログ精査を可能にするため、Actions実行時にポータル公開側と同一条件でSupabaseから当日のイベント一覧を再取得し、機械的抽出マーカー付きJSON（ジョブログ出力）および成果物（`today-event-audit.json`、保持30日）として保存するパイプラインを新設。0件と取得失敗の厳密な区別、撮影処理失敗に影響されない堅牢な配置を実現。 |
+| **4.14** | **指定日イベント取得公開API（`GET /api/events`）の新設**: GitHub Actionsのキュー待ち遅延に依存せず、ChatGPT等の照合側が任意のタイミングで当日・翌日のSupabaseイベント一覧をリアルタイム取得できる公開APIをNext.js（Vercel）側に新設。既存カレンダーと同一の最小権限（anon key）を利用しつつ内部で手動登録イベント（`event_type='manual'`）を除外し、4項目（`date`, `venue`, `title`, `time`）限定・`Cache-Control: no-store`・厳密な日付検証（400）・DB障害時503応答を実装。本番URLからの直接アクセスおよび公式8系統との照合まで疎通確認完了。 |
 
 ## 📄 ライセンス
 
@@ -549,4 +551,4 @@ YOSHITATSU NAKAHARA (ヨッシー) + Antigravity (Gemini)
 
 ---
 
-**最終更新**: 2026年10月14日 JST
+**最終更新**: 2026年12月12日 JST
