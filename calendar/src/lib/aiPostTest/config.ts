@@ -8,7 +8,7 @@ export const AI_POST_TEST_MAX_RECEIPTS = 50;
 /**
  * 試験機能が有効かどうかを返す。
  * 初期状態（未設定）および "true" 以外はすべて無効とする。
- * 設定値はリクエストごとのサーバー実行時に評価する。
+ * 有効フラグはサーバー実行時に評価される（試験終了後は未設定/falseで404停止）。
  */
 export function isAiPostTestEnabled(env: AiPostTestEnv = process.env): boolean {
   return env.AI_POST_TEST_ENABLED?.trim() === 'true';
