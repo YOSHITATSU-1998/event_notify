@@ -8,7 +8,7 @@ export const AI_POST_TEST_MAX_RECEIPTS = 50;
 /**
  * 試験機能が有効かどうかを返す。
  * 初期状態（未設定）および "true" 以外はすべて無効とする。
- * 環境変数変更後の再ビルド反映をトリガーするため設定読み取りはサーバー実行時に評価する。
+ * 設定値はリクエストごとのサーバー実行時に評価する。
  */
 export function isAiPostTestEnabled(env: AiPostTestEnv = process.env): boolean {
   return env.AI_POST_TEST_ENABLED?.trim() === 'true';
