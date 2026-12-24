@@ -1,4 +1,4 @@
-# 福岡イベント自動通知システム Ver.4.14
+# 福岡イベント自動通知システム Ver.4.14.1
 
 **公開ポータルURL**: [https://fukuoka-events-calendar.com/portal](https://fukuoka-events-calendar.com/portal)
 
@@ -540,6 +540,7 @@ CREATE TABLE events (
 | **4.12.2** | **会場データ照合メンテナンス＆アビスパ福岡スクレイパーUI改修対応**: 全8会場の登録名・URL・実際のHPの照合検証を実施。アビスパ福岡公式HPのテーブル構造（`<table>`）からカード型構造（`<div class="fixture-row">`）へのUI改修に伴い、ベスト電器スタジアムのスクレイパーを刷新・復旧。 |
 | **4.13** | **ChatGPT公式情報照合用 監査ログ（Today Event Audit）生成・Artifact保存システムの実装**: 外部AI（ChatGPT等）による日々の公式情報突合・ログ精査を可能にするため、Actions実行時にポータル公開側と同一条件でSupabaseから当日のイベント一覧を再取得し、機械的抽出マーカー付きJSON（ジョブログ出力）および成果物（`today-event-audit.json`、保持30日）として保存するパイプラインを新設。0件と取得失敗の厳密な区別、撮影処理失敗に影響されない堅牢な配置を実現。 |
 | **4.14** | **指定日イベント取得公開API（`GET /api/events`）の新設**: GitHub Actionsのキュー待ち遅延に依存せず、ChatGPT等の照合側が任意のタイミングで当日・翌日のSupabaseイベント一覧をリアルタイム取得できる公開APIをNext.js（Vercel）側に新設。既存カレンダーと同一の最小権限（anon key）を利用しつつ内部で手動登録イベント（`event_type='manual'`）を除外し、4項目（`date`, `venue`, `title`, `time`）限定・`Cache-Control: no-store`・厳密な日付検証（400）・DB障害時503応答を実装。本番URLからの直接アクセスおよび公式8系統との照合まで疎通確認完了。 |
+| **4.14.1** | **Phase 1 自動補正機構 事前技術検証（AI通信試験モニター）の実装と実機検証**: 外部AIの通常チャット・定期実行から認証付きJSONをPOST送信・保存できるかを検証するため、受信API（`POST /api/test/receive`）、RLS保護された専用テーブル（`ai_post_test_receipts`）、HMAC署名付きHttpOnly Cookieによるサーバー側管理者認証を備えた確認画面（`/admin/ai-test`）を環境変数フラグ制御付きで新設。T0〜T4の実機試験を完了し、ChatGPTの定期実行による完全無人到達（HTTP 201）を実証（Web版Geminiは手動承認必須のため無人承認役を保留）。 |
 
 ## 📄 ライセンス
 
@@ -551,4 +552,4 @@ YOSHITATSU NAKAHARA (ヨッシー) + Antigravity (Gemini)
 
 ---
 
-**最終更新**: 2026年12月12日 JST
+**最終更新**: 2026年12月25日 JST
