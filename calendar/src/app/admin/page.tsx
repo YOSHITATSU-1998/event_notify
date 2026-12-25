@@ -248,6 +248,16 @@ export default function AdminPage() {
               </Link>
             </div>
 
+            {/* イベント補正管理 */}
+            <div>
+              <Link
+                href="/admin/corrections"
+                className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+              >
+                🛠️ イベント補正管理
+              </Link>
+            </div>
+
             {/* 手入力フォームへのボタン */}
             <div>
               <Link
