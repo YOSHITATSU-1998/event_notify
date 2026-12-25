@@ -59,6 +59,19 @@ export default function MessagesPage() {
     if (isAuthenticated) fetchNotices();
   }, [isAuthenticated]);
 
+  // 公開ポータルのISRキャッシュを即時破棄（ベストエフォート）
+  const revalidateNoticesCache = async () => {
+    try {
+      await fetch('/api/admin/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, scope: 'notices' }),
+      });
+    } catch {
+      // 失敗時も最大5分で自動反映されるためUIエラーにはしない
+    }
+  };
+
   // お知らせ作成
   const handleCreate = async () => {
     if (!title || !body || !startAt || !endAt) {
@@ -83,6 +96,7 @@ export default function MessagesPage() {
       setStartAt('');
       setEndAt('');
       setIsActive(true);
+      void revalidateNoticesCache();
       fetchNotices();
     }
     setSubmitting(false);
@@ -96,6 +110,7 @@ export default function MessagesPage() {
     if (error) {
       alert(`削除失敗: ${error.message}`);
     } else {
+      void revalidateNoticesCache();
       fetchNotices();
     }
   };
@@ -109,6 +124,7 @@ export default function MessagesPage() {
     if (error) {
       alert(`更新失敗: ${error.message}`);
     } else {
+      void revalidateNoticesCache();
       fetchNotices();
     }
   };

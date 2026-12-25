@@ -40,6 +40,7 @@ export type AiHandlerDeps = {
   env?: EventCorrectionsEnv;
   nowMs?: number;
   repo?: EventCorrectionsRepository | null;
+  onApproved?: () => void;
 };
 
 export function createJsonResponse(
@@ -631,6 +632,10 @@ export async function handleCorrectionReviewPost(
       { status: 'error', error: 'storage_unavailable' },
       503
     );
+  }
+
+  if (transitionRes.data.status === 'approved') {
+    deps.onApproved?.();
   }
 
   return createJsonResponse(

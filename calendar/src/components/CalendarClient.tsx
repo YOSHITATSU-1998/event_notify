@@ -5,23 +5,10 @@ import Link from 'next/link';
 import HolidayJp from '@holiday-jp/holiday_jp';
 import { supabase } from '@/lib/supabase';
 import type { Event } from '@/types';
-import type { CalendarServerMetrics } from '@/lib/calendarServerData';
 import EventSection from '@/components/EventSection';
 import FeedbackBox from '@/components/FeedbackBox';
 import VenueList from '@/components/VenueList';
 import AppFooter from '@/components/AppFooter';
-
-type ClientPerfStats = {
-  ttfbMs: number | null;
-  dclMs: number | null;
-  loadMs: number | null;
-  cls: number;
-};
-
-type LayoutShiftEntry = PerformanceEntry & {
-  value: number;
-  hadRecentInput: boolean;
-};
 
 const MONTH_NAMES = [
   '1月', '2月', '3月', '4月', '5月', '6月',
@@ -45,18 +32,28 @@ function toYearMonthKey(year: number, monthIndex0: number): string {
   return `${year}-${String(monthIndex0 + 1).padStart(2, '0')}`;
 }
 
-export function CalendarVClient({
+function getClientJstTodayStr(): string {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const jst = new Date(utc + 3600000 * 9);
+  const y = jst.getFullYear();
+  const m = String(jst.getMonth() + 1).padStart(2, '0');
+  const d = String(jst.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function CalendarClient({
+  todayJst,
   initialYear,
   initialMonth,
-  todayJst,
   initialMonthEvents,
-  metrics,
+  eventsTableName,
 }: {
+  todayJst: string;
   initialYear: number;
   initialMonth: number;
-  todayJst: string;
   initialMonthEvents: Event[];
-  metrics: CalendarServerMetrics;
+  eventsTableName: string;
 }) {
   const initialDateObj = useMemo(() => parseDateStrToNoon(todayJst), [todayJst]);
   const initialYm = toYearMonthKey(initialYear, initialMonth);
@@ -66,7 +63,7 @@ export function CalendarVClient({
   );
   const [selectedDate, setSelectedDate] = useState<Date>(() => initialDateObj);
 
-  // 月ごとのイベント一覧キャッシュ（初期月はサーバー取得済みを即セット → 初回DB通信ゼロ＆同月内タップ0ms）
+  // 初期月1ヶ月分は ISR 焼き込み済みデータを使用（初回DB通信0・同月内タップ0ms）
   const [monthCache, setMonthCache] = useState<Record<string, Event[]>>(() => ({
     [initialYm]: initialMonthEvents,
   }));
@@ -78,75 +75,23 @@ export function CalendarVClient({
   const [salesData, setSalesData] = useState<Record<string, number | null>>({});
   const [goalAmount, setGoalAmount] = useState<number>(0);
 
-  const [clientStats, setClientStats] = useState<ClientPerfStats>({
-    ttfbMs: null,
-    dclMs: null,
-    loadMs: null,
-    cls: 0,
-  });
-
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth();
   const currentYm = toYearMonthKey(currentYear, currentMonth);
 
-  // パフォーマンス計測（TTFB / DCL / Load / CLS）
+  // タブを開きっぱなしで JST 00:00 を跨いだ場合は最新日のページへ再読み込み
   useEffect(() => {
-    const readNavTiming = () => {
-      const nav = performance.getEntriesByType('navigation')[0] as
-        | PerformanceNavigationTiming
-        | undefined;
-      if (!nav) return;
-
-      const ttfbMs =
-        nav.responseStart > 0 && nav.requestStart >= 0
-          ? Math.round(nav.responseStart - nav.requestStart)
-          : null;
-      const dclMs =
-        nav.domContentLoadedEventEnd > 0
-          ? Math.round(nav.domContentLoadedEventEnd - nav.startTime)
-          : null;
-      const loadMs =
-        nav.loadEventEnd > 0
-          ? Math.round(nav.loadEventEnd - nav.startTime)
-          : null;
-
-      setClientStats((prev) => ({ ...prev, ttfbMs, dclMs, loadMs }));
-    };
-
-    readNavTiming();
-    const timer = window.setTimeout(readNavTiming, 300);
-    window.addEventListener('load', readNavTiming);
-
-    let observer: PerformanceObserver | null = null;
-    if (typeof PerformanceObserver !== 'undefined') {
-      try {
-        let clsTotal = 0;
-        observer = new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            const ls = entry as LayoutShiftEntry;
-            if (!ls.hadRecentInput && typeof ls.value === 'number') {
-              clsTotal += ls.value;
-            }
-          }
-          setClientStats((prev) => ({
-            ...prev,
-            cls: Math.round(clsTotal * 1000) / 1000,
-          }));
-        });
-        observer.observe({ type: 'layout-shift', buffered: true });
-      } catch {
-        // 非対応ブラウザは無視
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (getClientJstTodayStr() !== todayJst) {
+        window.location.reload();
       }
-    }
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('load', readNavTiming);
-      observer?.disconnect();
     };
-  }, []);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [todayJst]);
 
-  // LocalStorage からシフト・売上データ読み込み
+  // LocalStorage からシフト情報と売上情報を読み込み
   useEffect(() => {
     const shifts: Record<string, boolean> = {};
     const sales: Record<string, number | null> = {};
@@ -168,7 +113,7 @@ export function CalendarVClient({
     setSalesData(sales);
   }, []);
 
-  // 表示月の目標金額読み込み
+  // 表示月の目標金額を読み込み
   useEffect(() => {
     const storedGoal = localStorage.getItem(`goal-${currentYm}`);
     setGoalAmount(storedGoal ? parseInt(storedGoal, 10) || 0 : 0);
@@ -182,7 +127,7 @@ export function CalendarVClient({
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
 
-  // 未取得の月へ移動したときだけ Supabase から月分を一括取得
+  // 前月・次月など未取得の月へ移動したときだけ1ヶ月分を一括取得
   useEffect(() => {
     if (fetchedMonthsRef.current.has(currentYm)) {
       return;
@@ -198,7 +143,7 @@ export function CalendarVClient({
 
       try {
         const { data, error } = await supabase
-          .from('events')
+          .from(eventsTableName)
           .select('*')
           .gte('date', firstDay)
           .lte('date', lastDate)
@@ -209,7 +154,7 @@ export function CalendarVClient({
           setMonthCache((prev) => ({ ...prev, [currentYm]: data as Event[] }));
         }
       } catch (err) {
-        console.error('月間イベント取得エラー:', err);
+        console.error('月間データ取得エラー:', err);
       } finally {
         if (!cancelled) setLoadingMonth(false);
       }
@@ -219,9 +164,8 @@ export function CalendarVClient({
     return () => {
       cancelled = true;
     };
-  }, [currentYear, currentMonth, currentYm]);
+  }, [currentYear, currentMonth, currentYm, eventsTableName]);
 
-  // 現在表示月の全イベントから日別カウントと選択日イベントを0msで算出
   const currentMonthEvents = useMemo(
     () => monthCache[currentYm] ?? [],
     [monthCache, currentYm]
@@ -242,7 +186,6 @@ export function CalendarVClient({
     return list.filter((ev) => ev.date === selectedDateStr);
   }, [monthCache, currentMonthEvents, selectedDateStr]);
 
-  // 表示月の合計売上
   const monthlySalesTotal = useMemo(() => {
     let total = 0;
     const d = new Date(currentYear, currentMonth, 1);
@@ -254,7 +197,6 @@ export function CalendarVClient({
   }, [currentYear, currentMonth, salesData]);
   const remainingGoal = Math.max(0, goalAmount - monthlySalesTotal);
 
-  // カレンダーセル生成
   const calendar = useMemo(() => {
     const firstDay = new Date(currentYear, currentMonth, 1, 12, 0, 0);
     const lastDay = new Date(currentYear, currentMonth + 1, 0, 12, 0, 0);
@@ -305,116 +247,14 @@ export function CalendarVClient({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6">
+    <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
-        {/* Ver.4.16 カレンダー実測ベンチマークバー */}
-        <section
-          aria-label="Ver.4.16 カレンダー実測パネル"
-          className="mb-4 rounded-lg bg-slate-900 text-slate-100 p-3 text-xs font-mono shadow-sm border border-slate-700"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700">
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px]">
-                Ver.4.16 試作
-              </span>
-              <span className="font-semibold text-slate-200">
-                カレンダー SSR + 月キーキャッシュ ({metrics.region})
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-sans font-medium"
-              >
-                再計測 (F5)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = '/';
-                }}
-                className="px-2 py-0.5 rounded border border-slate-500 hover:bg-slate-800 text-slate-200 text-[11px] font-sans"
-              >
-                現行 / (CSR)
-              </button>
-              <a
-                href="/portal-v"
-                className="px-2 py-0.5 rounded border border-slate-500 hover:bg-slate-800 text-slate-200 text-[11px] font-sans"
-              >
-                /portal-v
-              </a>
-            </div>
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-[11px]">
-            <div>
-              <span className="text-slate-400">初期表示完了: </span>
-              <span className="text-emerald-300 font-bold">
-                {clientStats.dclMs !== null ? `${clientStats.dclMs} ms` : '...'}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Server処理: </span>
-              <span className="text-emerald-300 font-bold">
-                {metrics.serverDurationMs} ms (
-                <span
-                  className={
-                    metrics.fetchError
-                      ? 'text-red-400'
-                      : metrics.cacheHit
-                        ? 'text-emerald-300'
-                        : 'text-amber-300'
-                  }
-                >
-                  {metrics.fetchError
-                    ? 'ERR'
-                    : metrics.cacheHit
-                      ? 'HIT'
-                      : 'FETCH'}
-                </span>
-                )
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">TTFB: </span>
-              <span className="text-sky-300 font-bold">
-                {clientStats.ttfbMs !== null ? `${clientStats.ttfbMs} ms` : '...'}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">画面ズレ(CLS): </span>
-              <span className="text-emerald-300 font-bold">
-                {clientStats.cls.toFixed(3)}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">完了(Load): </span>
-              <span className="text-sky-300 font-bold">
-                {clientStats.loadMs !== null ? `${clientStats.loadMs} ms` : '...'}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">月間一括: </span>
-              <span className="text-slate-200">{metrics.monthEventCount}件</span>
-            </div>
-            <div>
-              <span className="text-slate-400">DB取得: </span>
-              <span className="text-slate-200">{metrics.fetchedAtJst ?? '-'}</span>
-            </div>
-            <div>
-              <span className="text-slate-400">HTML生成: </span>
-              <span className="text-slate-200">{metrics.renderedAtJst}</span>
-            </div>
-          </div>
-        </section>
-
         <div className="bg-white rounded-lg shadow-lg p-8">
           <h1 className="text-3xl font-bold text-center text-gray-800 mb-4 drop-shadow-lg">
             福岡イベントカレンダー
           </h1>
 
-          {/* 個人管理ツール用ナビゲーション */}
+          {/* 個人管理ツール用ナビゲーション (ヘッダー) */}
           <div className="flex justify-center gap-4 mb-6">
             <Link
               href="/sales"
@@ -438,12 +278,12 @@ export function CalendarVClient({
 
           {/* 今日のイベントリンク */}
           <div className="text-center mb-8 border-b border-gray-200 pb-6">
-            <a
-              href="/portal-v"
+            <Link
+              href="/portal"
               className="inline-block bg-sky-500 hover:bg-sky-600 text-white font-medium px-6 py-3 rounded-lg shadow-2xl transition-colors duration-200 text-lg"
             >
-              今日のイベントはこちら（/portal-v）
-            </a>
+              今日のイベントはこちら
+            </Link>
           </div>
 
           {/* カレンダー */}
@@ -615,12 +455,12 @@ export function CalendarVClient({
 
             <div className="mt-4 pt-3 border-t border-gray-100">
               <p className="text-blue-600 font-medium">
-                <a
-                  href="/portal-v"
+                <Link
+                  href="/portal"
                   className="hover:underline inline-flex items-center gap-1"
                 >
                   📅 今日のイベント情報はこちら
-                </a>
+                </Link>
               </p>
             </div>
 

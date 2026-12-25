@@ -184,6 +184,17 @@ export default function ManualEventPage() {
         await insertEventToDatabase(event);
       }
 
+      // 公開カレンダー・ポータルのISRキャッシュを即時破棄（ベストエフォート）
+      try {
+        await fetch('/api/admin/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, scope: 'events' }),
+        });
+      } catch {
+        // 失敗時も最大5分で自動反映
+      }
+
       // 成功メッセージ
       const dateDisplay = eventType === 'oneshot' 
         ? singleDate 

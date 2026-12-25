@@ -34,10 +34,11 @@ const WEATHER_MAP: Record<number, { icon: string; text: string }> = {
 };
 
 /**
- * 外部の天気API待ちでイベント一覧の描画をブロックしないよう分離。
- * 固定高さ（h-[54px]）を最初から確保しているため、取得完了時の画面ズレ（CLS）は 0.000。
+ * 福岡市の現在天気バナー。
+ * 外部API待ちでイベント一覧の描画を遅らせないようクライアント側で非同期取得し、
+ * 固定高さ（h-[54px]）を事前確保することで画面ズレ（CLS）を 0 に抑える。
  */
-export function PortalWeatherClient() {
+export function PortalWeatherBanner() {
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -55,7 +56,7 @@ export function PortalWeatherClient() {
         typeof data.current?.temperature_2m !== 'number' ||
         typeof data.current?.weather_code !== 'number'
       ) {
-        throw new Error('Invalid weather data');
+        throw new Error('Invalid weather response');
       }
 
       const mapped = WEATHER_MAP[data.current.weather_code] || {
@@ -81,14 +82,14 @@ export function PortalWeatherClient() {
 
   useEffect(() => {
     void fetchWeather();
-    const timer = window.setInterval(() => void fetchWeather(), 1800000);
-    const onVis = () => {
+    const interval = window.setInterval(() => void fetchWeather(), 1800000);
+    const handleVisibility = () => {
       if (!document.hidden) void fetchWeather();
     };
-    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVis);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [fetchWeather]);
 

@@ -18,6 +18,7 @@ export type AdminHandlerDeps = {
   env?: EventCorrectionsEnv;
   nowMs?: number;
   repo?: EventCorrectionsRepository | null;
+  onRevoked?: () => void;
 };
 
 function resolveRepository(
@@ -201,6 +202,8 @@ export async function handleAdminCorrectionRevokePost(
       503
     );
   }
+
+  deps.onRevoked?.();
 
   return createJsonResponse(
     {
