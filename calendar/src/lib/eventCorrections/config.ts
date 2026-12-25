@@ -16,7 +16,7 @@ export const EVENT_CORRECTIONS_IS_SHADOW_MODE = true;
 /**
  * AI用API 4本（audit-target / request / pending / review）の有効フラグ。
  * 未設定または "true" 以外はすべて 404 で停止する。
- * 管理画面用スイッチ（isCorrectionsAdminEnabled）とは独立させる。
+ * 管理画面用スイッチ（isCorrectionsAdminEnabled）とは独立させ、サーバー実行時に評価する。
  */
 export function isCorrectionsAiEnabled(
   env: EventCorrectionsEnv = process.env
