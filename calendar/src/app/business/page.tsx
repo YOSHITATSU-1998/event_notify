@@ -1,6 +1,21 @@
-'use client';
-
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'タクシー事業者様・運行管理者の皆様へ',
+  description:
+    '福岡イベントカレンダーの営業所掲示用A4案内チラシ（PDF）のダウンロードおよび印刷手順のご案内ページです。',
+  alternates: {
+    canonical: '/business',
+  },
+  openGraph: {
+    title: 'タクシー事業者様・運行管理者の皆様へ | 福岡イベントカレンダー',
+    description:
+      '営業所の点呼場・休憩室に掲示できる福岡イベントカレンダーのA4案内チラシ（PDF）をダウンロードできます。',
+    url: '/business',
+    type: 'website',
+  },
+};
 
 export default function BusinessGuide() {
   return (
@@ -24,7 +39,7 @@ export default function BusinessGuide() {
             いつも福岡での乗務、お疲れ様です。
           </p>
           <p>
-            本サイト「福岡イベントカレンダー」は、福岡市内の主要イベント会場のスケジュール（開始時間・終演時間など）をリアルタイムに自動集約しているドライバー支援サイトです。
+            本サイト「福岡イベントカレンダー」は、福岡市内の主要7会場（8系統）のイベントスケジュール（開催日・開始時刻など）を自動集約しているドライバー支援サイトです。
           </p>
           <p>
             ドライバーの皆様が点呼前や休憩時にスマホでサッと確認し、<strong>「無駄のない送迎計画」</strong>や<strong>「混雑回避」</strong>に繋げることで、売上の向上と事故防止にお役立ていただけます。

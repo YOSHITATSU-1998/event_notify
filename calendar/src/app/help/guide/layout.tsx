@@ -1,8 +1,19 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'このサイトについて | 福岡イベントカレンダー',
-  description: '福岡市内のタクシードライバー向けに作られた、主要イベント会場のスケジュール確認・売上管理ツールの使い方ガイドです。新人ドライバーとベテランの情報格差をなくすために開発しました。',
+  title: 'ご利用ガイド',
+  description:
+    '福岡市内のタクシードライバー向けに作られた、主要7会場（8系統）のイベントスケジュール確認・売上管理・シフト入力ツールの使い方ガイドです。',
+  alternates: {
+    canonical: '/help/guide',
+  },
+  openGraph: {
+    title: 'ご利用ガイド | 福岡イベントカレンダー',
+    description:
+      '福岡イベントカレンダーおよび売上管理・シフト入力ツールの使い方ガイドです。',
+    url: '/help/guide',
+    type: 'website',
+  },
 };
 
 export default function GuideLayout({

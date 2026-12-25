@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { venueLinks } from '@/lib/constants';
 
 // QRコードのエンコード用URL (ポータルのURL)
-const PORTAL_URL = 'https://fukuoka-events-calendar.com/portal';
+const PORTAL_URL = 'https://www.fukuoka-events-calendar.com/portal';
 
 export default function Flyer() {
   // ページが開かれたら自動で印刷ダイアログを起動

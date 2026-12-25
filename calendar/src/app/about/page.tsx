@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { AboutContent } from './AboutContent';
 
 export const metadata: Metadata = {
-  title: 'このサイトについて・運営者情報 | 福岡イベントカレンダー',
+  title: 'このサイトについて・運営者情報',
   description:
-    '福岡の現役タクシードライバーが運営し、自動収集システムとAI（Gemini・ChatGPT）で支える「福岡イベントカレンダー」の開発背景・UXへのこだわり・運営体制をご紹介します。',
+    '福岡の現役タクシードライバーが運営し、主要7会場（8系統）の自動収集システムとAI（Gemini・ChatGPT）で支える「福岡イベントカレンダー」の開発背景・UXへのこだわり・運営体制をご紹介します。',
   alternates: {
     canonical: '/about',
   },

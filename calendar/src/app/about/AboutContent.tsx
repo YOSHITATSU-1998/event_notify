@@ -105,7 +105,7 @@ const ACCURACY_PILLARS = [
   {
     emoji: '🛡️',
     title: '原本データは絶対に壊さない',
-    body: '公式8会場から自動収集した原本データと、AIが提案する補正データは完全に分離して管理。万が一の異常時は原本を優先します。',
+    body: '公式7会場（8系統）から自動収集した原本データと、AIが提案する補正データは完全に分離して管理。万が一の異常時は原本を優先します。',
   },
   {
     emoji: '⚖️',
@@ -220,10 +220,10 @@ export function AboutContent() {
             <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
               <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-sky-200/80 p-3.5 sm:p-5 text-center shadow-2xs hover:-translate-y-0.5 transition-transform">
                 <p className="text-2xl sm:text-3xl font-extrabold text-sky-600">
-                  <AnimatedCount target={8} suffix="会場" />
+                  <AnimatedCount target={7} suffix="会場" />
                 </p>
                 <p className="text-[11px] sm:text-xs font-semibold text-slate-600 mt-1">
-                  福岡の主要会場を毎日自動巡回
+                  主要7会場（8系統）を毎日自動巡回
                 </p>
               </div>
               <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-amber-200/80 p-3.5 sm:p-5 text-center shadow-2xs hover:-translate-y-0.5 transition-transform">
@@ -454,7 +454,7 @@ export function AboutContent() {
                 <div>
                   <dt className="text-xs font-bold text-slate-500">対応エリア</dt>
                   <dd className="font-semibold text-slate-900 mt-0.5">
-                    福岡市内 主要8イベント会場
+                    福岡市内 主要7会場（8系統）
                   </dd>
                 </div>
                 <div>

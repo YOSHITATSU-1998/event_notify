@@ -1,17 +1,33 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { client } from '@/lib/microcms';
-import { BlogResponse } from '@/types/blog';
+import AppFooter from '@/components/AppFooter';
+import { extractPlainTextFromHtml } from '@/lib/blogText';
+import { fetchAllBlogPosts } from '@/lib/microcms';
+import type { BlogPost } from '@/types/blog';
 
 export const revalidate = 60; // Cache posts for 60 seconds (ISR)
 
+export const metadata: Metadata = {
+  title: '運営ドライバーのぼちぼち日記',
+  description:
+    '福岡の現役タクシードライバーが、福岡イベントカレンダーの開発裏話や福岡の現場での出来事・気づきを等身大で綴るブログ一覧です。',
+  alternates: {
+    canonical: '/blog',
+  },
+  openGraph: {
+    title: '運営ドライバーのぼちぼち日記 | 福岡イベントカレンダー',
+    description:
+      '福岡の現役タクシードライバーが、開発裏話や現場での出来事を綴るブログ記事一覧です。',
+    url: '/blog',
+    type: 'website',
+  },
+};
+
 export default async function BlogListPage() {
-  let posts: BlogResponse['contents'] = [];
+  let posts: BlogPost[] = [];
   try {
-    const data = await client.get<BlogResponse>({
-      endpoint: 'blog',
-      queries: { orders: '-publishedAt' },
-    });
+    const data = await fetchAllBlogPosts();
     posts = data.contents;
   } catch (error) {
     console.error('Failed to fetch blog posts:', error);
@@ -48,10 +64,7 @@ export default async function BlogListPage() {
                 day: '2-digit',
               });
 
-              // Strip HTML tags for clean text preview
-              const previewText = post.content
-                ? post.content.replace(/<[^>]*>/g, '').substring(0, 100)
-                : '';
+              const previewText = extractPlainTextFromHtml(post.content, 100);
 
               return (
                 <Link
@@ -83,7 +96,7 @@ export default async function BlogListPage() {
                           {post.title}
                         </h2>
                         <p className="text-xs text-gray-500 mt-2 line-clamp-2 leading-relaxed">
-                          {previewText}...
+                          {previewText}
                         </p>
                       </div>
                       <div className="text-[10px] text-gray-400 mt-4 flex items-center justify-between">
@@ -97,6 +110,8 @@ export default async function BlogListPage() {
             })}
           </div>
         )}
+
+        <AppFooter />
       </main>
     </div>
   );

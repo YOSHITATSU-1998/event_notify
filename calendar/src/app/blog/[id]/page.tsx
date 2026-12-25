@@ -1,19 +1,19 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { client } from '@/lib/microcms';
-import { BlogPost, BlogResponse } from '@/types/blog';
+import AppFooter from '@/components/AppFooter';
+import { extractPlainTextFromHtml } from '@/lib/blogText';
+import { fetchAllBlogPosts, fetchBlogPostById } from '@/lib/microcms';
 
 export const revalidate = 60; // Cache post for 60 seconds (ISR)
+export const dynamicParams = true; // ビルド後に新規公開された記事も再デプロイなしでオンデマンド生成
 
 // Generate static routes during build time for fast page delivery
 export async function generateStaticParams() {
   try {
-    const data = await client.get<BlogResponse>({
-      endpoint: 'blog',
-      queries: { limit: 100 },
-    });
-    return data.contents.map((post) => ({
+    const { contents } = await fetchAllBlogPosts();
+    return contents.map((post) => ({
       id: post.id,
     }));
   } catch (error) {
@@ -26,19 +26,62 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const post = await fetchBlogPostById(id);
+
+  if (!post) {
+    return {
+      title: '記事が見つかりません',
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const description =
+    extractPlainTextFromHtml(post.content, 130) ||
+    `${post.title}｜福岡の現役タクシードライバーが綴る「運営ドライバーのぼちぼち日記」の記事です。`;
+  const canonicalPath = `/blog/${post.id}`;
+  const ogImages = post.eyecatch
+    ? [
+        {
+          url: post.eyecatch.url,
+          width: post.eyecatch.width,
+          height: post.eyecatch.height,
+          alt: post.title,
+        },
+      ]
+    : undefined;
+
+  return {
+    title: post.title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `${post.title} | 福岡イベントカレンダー`,
+      description,
+      url: canonicalPath,
+      type: 'article',
+      publishedTime: post.publishedAt || post.createdAt,
+      modifiedTime: post.revisedAt || post.updatedAt || post.publishedAt || post.createdAt,
+      ...(ogImages ? { images: ogImages } : {}),
+    },
+    twitter: {
+      card: post.eyecatch ? 'summary_large_image' : 'summary',
+      title: `${post.title} | 福岡イベントカレンダー`,
+      description,
+      ...(post.eyecatch ? { images: [post.eyecatch.url] } : {}),
+    },
+  };
+}
+
 export default async function BlogDetailPage({ params }: Props) {
   const { id } = await params;
-  let post: BlogPost | null = null;
-
-  try {
-    post = await client.get<BlogPost>({
-      endpoint: 'blog',
-      contentId: id,
-    });
-  } catch (error) {
-    console.error(`Failed to fetch blog post ID: ${id}`, error);
-    return notFound();
-  }
+  const post = await fetchBlogPostById(id);
 
   if (!post) {
     return notFound();
@@ -69,7 +112,7 @@ export default async function BlogDetailPage({ params }: Props) {
         <article className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm p-5 sm:p-8">
           {/* 記事メタ情報 */}
           <div className="text-[10px] text-gray-400 mb-2">
-            <span>📅 {formattedDate}</span>
+            <time dateTime={post.publishedAt || post.createdAt}>📅 {formattedDate}</time>
           </div>
 
           {/* 記事タイトル */}
@@ -107,6 +150,18 @@ export default async function BlogDetailPage({ params }: Props) {
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
         </article>
+
+        <div className="mt-6 text-center">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-800 bg-white border border-gray-200 px-4 py-2 rounded-full shadow-2xs transition-colors"
+          >
+            <span>←</span>
+            <span>ぼちぼち日記の一覧に戻る</span>
+          </Link>
+        </div>
+
+        <AppFooter />
       </main>
     </div>
   );

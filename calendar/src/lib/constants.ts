@@ -1,8 +1,6 @@
 // アプリ全体で共有する定数
 
-export const APP_VERSION = 'Ver.4.6';
-
-export const APP_DESCRIPTION = '福岡市内主要イベント会場の情報を自動収集・配信しています';
+export const APP_DESCRIPTION = '福岡市内主要7会場（8系統）のイベント情報を自動収集・配信しています';
 
 export const FEEDBACK_FORM_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSfX2EtHu3hZ2FgMfUjSOx1YYQqt2BaB3BGniVPF5TMCtgLByw/viewform';

@@ -74,7 +74,7 @@ const ORG_ROLES: Record<RoleId, OrgRole> = {
     badge: '毎日自動巡回',
     emoji: '🤖',
     name: '自動収集エンジン',
-    subtitle: '福岡主要8会場の公式情報取得',
+    subtitle: '福岡主要7会場（8系統）の公式情報取得',
     accentBg: 'from-emerald-50 to-teal-50',
     accentBorder: 'border-emerald-300',
     accentRing: 'ring-emerald-400',
@@ -83,7 +83,7 @@ const ORG_ROLES: Record<RoleId, OrgRole> = {
     mission:
       'マリンメッセ・国際センター・会議場・サンパレス・PayPayドーム・ベススタの公式情報を毎日自動で取得・更新。',
     canDo: [
-      '8会場の最新スケジュールを毎日自動で収集・正規化',
+      '7会場（8系統）の最新スケジュールを毎日自動で収集・正規化',
       '過去日の確定データや手動登録イベントを保護しながら未来分を更新',
       '取得異常や0件検知時に運営者へアラート通知を送信',
     ],
@@ -267,7 +267,7 @@ export function InteractiveOrgChart() {
         />
       </div>
 
-      <VerticalFlowConnector label="公式8会場データ × AI二重チェック" color="#10b981" />
+      <VerticalFlowConnector label="公式7会場（8系統）データ × AI二重チェック" color="#10b981" />
 
       {/* 第3層：ChatGPT① → ChatGPT② */}
       <div className="rounded-2xl bg-slate-50/90 border border-dashed border-slate-300 p-3 sm:p-4">

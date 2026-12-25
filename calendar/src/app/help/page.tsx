@@ -1,6 +1,21 @@
-'use client';
-
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'データの保存と注意点',
+  description:
+    '福岡イベントカレンダーの売上管理・シフト入力データがブラウザ内（LocalStorage）に保存される仕組みと、データ消失を防ぐための注意点をご案内します。',
+  alternates: {
+    canonical: '/help',
+  },
+  openGraph: {
+    title: 'データの保存と注意点 | 福岡イベントカレンダー',
+    description:
+      '売上管理・シフト入力データの保存先（ブラウザ内保存）と注意点のご案内です。',
+    url: '/help',
+    type: 'website',
+  },
+};
 
 export default function HelpPage() {
   return (

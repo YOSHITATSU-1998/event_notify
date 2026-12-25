@@ -15,8 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.fukuoka-events-calendar.com"),
-  title: "福岡イベントカレンダー",
-  description: "福岡市内の主要イベント情報を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
+  title: {
+    default: "福岡イベントカレンダー",
+    template: "%s | 福岡イベントカレンダー",
+  },
+  description: "福岡市内の主要7会場（8系統）のイベント予定・開始時刻を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon-192.png",
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "福岡イベントカレンダー",
-    description: "福岡市内の主要イベント情報を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
+    description: "福岡市内の主要7会場（8系統）のイベント予定・開始時刻を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
     url: "https://www.fukuoka-events-calendar.com",
     siteName: "福岡イベントカレンダー",
     locale: "ja_JP",
@@ -41,7 +44,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "福岡イベントカレンダー",
-    description: "福岡市内の主要イベント情報を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
+    description: "福岡市内の主要7会場（8系統）のイベント予定・開始時刻を一瞬で確認できる、タクシードライバー向けイベントカレンダーです。",
     images: ["/icon-192.png"],
   },
 };

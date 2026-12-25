@@ -1,7 +1,22 @@
-'use client';
-
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FEEDBACK_FORM_URL } from '@/lib/constants';
+
+export const metadata: Metadata = {
+  title: 'お問い合わせ',
+  description:
+    '福岡イベントカレンダーに関するご意見・ご要望・不具合報告・イベント情報の訂正連絡などのお問い合わせ窓口です。',
+  alternates: {
+    canonical: '/contact',
+  },
+  openGraph: {
+    title: 'お問い合わせ | 福岡イベントカレンダー',
+    description:
+      '福岡イベントカレンダーへのご意見・ご要望・お問い合わせ窓口です。',
+    url: '/contact',
+    type: 'website',
+  },
+};
 
 export default function ContactPage() {
   return (
@@ -52,9 +67,14 @@ export default function ContactPage() {
               運営者情報
             </h2>
             <div className="bg-gray-50 rounded-lg p-4 space-y-1 text-xs">
-              <p><strong>運営者名:</strong> 中原（NAKAHARA）</p>
+              <p><strong>運営者名:</strong> 中原（YOSHITATSU NAKAHARA）</p>
               <p><strong>サイト名:</strong> 福岡イベントカレンダー</p>
               <p><strong>目的:</strong> 福岡のタクシードライバー（特に新人・他社ドライバー）の情報格差をなくし、営業効率を向上させるためのコミュニティツール運営</p>
+              <p className="pt-1">
+                <Link href="/about" className="text-blue-600 hover:underline font-medium">
+                  → 運営者情報・開発体制の詳細を見る
+                </Link>
+              </p>
             </div>
           </section>
 
