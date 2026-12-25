@@ -16,4 +16,3 @@ export const client = createClient({
   serviceDomain: serviceDomain || 'dummy',
   apiKey: apiKey || 'dummy',
 });
-

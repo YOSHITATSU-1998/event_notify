@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -16,14 +17,26 @@ const getLocalToday = () => {
 };
 
 export default function AdminPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
+  const [browserInfo, setBrowserInfo] = useState<{
+    userAgent: string;
+    timeZone: string;
+    language: string;
+  } | null>(null);
   const [dbConnection, setDbConnection] = useState<'checking' | 'connected' | 'error'>('checking');
   const [eventCount, setEventCount] = useState<number | null>(null);
 
-  // 1秒ごとに時刻を更新
+  // 1秒ごとに時刻を更新＋ブラウザ情報をクライアント側でのみ取得
   useEffect(() => {
+    setCurrentTime(new Date());
+    setBrowserInfo({
+      userAgent: navigator.userAgent,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      language: navigator.language,
+    });
+
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
@@ -52,57 +65,22 @@ export default function AdminPage() {
       }
     };
 
-    if (isAuthenticated) {
-      checkDbConnection();
-    }
-  }, [isAuthenticated]);
+    checkDbConnection();
+  }, []);
 
-  const handleLogin = async () => {
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+      await fetch('/api/auth', {
+        method: 'DELETE',
+        cache: 'no-store',
+        credentials: 'same-origin',
       });
-      const data = await res.json();
-      if (data.success) {
-        setIsAuthenticated(true);
-      } else {
-        alert(data.message || 'パスワードが正しくありません');
-      }
-    } catch {
-      alert('認証サーバーとの通信に失敗しました');
+    } finally {
+      router.refresh();
+      setIsLoggingOut(false);
     }
   };
-
-  // 認証前の画面
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white p-8 rounded-lg shadow-lg max-w-md w-full">
-          <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-            管理者ページ
-          </h1>
-          <div className="space-y-4">
-            <input
-              type="password"
-              placeholder="パスワードを入力"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
-            />
-            <button
-              onClick={handleLogin}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-            >
-              ログイン
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // 時刻表示のヘルパー関数
   const formatDateTime = (date: Date, label: string) => {
@@ -123,10 +101,11 @@ export default function AdminPage() {
   };
 
   // 各種時刻情報
-  const browserTime = formatDateTime(currentTime, 'ブラウザローカル時間');
-  const utcTime = formatDateTime(new Date(currentTime.toISOString()), 'UTC時間');
-  const localCalculated = formatDateTime(new Date(currentTime.getTime()), 'ローカル時間計算結果');
-  const localToday = getLocalToday();
+  const displayNow = currentTime ?? new Date(0);
+  const browserTime = formatDateTime(displayNow, 'ブラウザローカル時間');
+  const utcTime = formatDateTime(new Date(displayNow.toISOString()), 'UTC時間');
+  const localCalculated = formatDateTime(new Date(displayNow.getTime()), 'ローカル時間計算結果');
+  const localToday = currentTime ? getLocalToday() : new Date(0);
   const todayInfo = formatDateTime(localToday, 'ローカル今日（正午固定）');
 
   return (
@@ -138,10 +117,11 @@ export default function AdminPage() {
               システム管理者ページ
             </h1>
             <button
-              onClick={() => setIsAuthenticated(false)}
-              className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="bg-gray-500 hover:bg-gray-600 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg transition-colors"
             >
-              ログアウト
+              {isLoggingOut ? '処理中...' : 'ログアウト'}
             </button>
           </div>
 
@@ -207,16 +187,16 @@ export default function AdminPage() {
               <div>
                 <div className="font-medium text-gray-700 mb-2">ブラウザ情報</div>
                 <div className="bg-white p-3 rounded border font-mono text-xs">
-                  <div>User Agent: {navigator.userAgent}</div>
-                  <div>Timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</div>
-                  <div>Locale: {navigator.language}</div>
+                  <div>User Agent: {browserInfo?.userAgent ?? '読み込み中...'}</div>
+                  <div>Timezone: {browserInfo?.timeZone ?? '読み込み中...'}</div>
+                  <div>Locale: {browserInfo?.language ?? '読み込み中...'}</div>
                 </div>
               </div>
               
               <div>
                 <div className="font-medium text-gray-700 mb-2">時差計算</div>
                 <div className="bg-white p-3 rounded border font-mono text-xs">
-                  <div>Timezone Offset: {currentTime.getTimezoneOffset()}分</div>
+                  <div>Timezone Offset: {currentTime ? `${currentTime.getTimezoneOffset()}分` : '読み込み中...'}</div>
                   <div>ローカル時間: ユーザー端末基準</div>
                   <div>計算式: ローカル時間をそのまま使用</div>
                 </div>

@@ -258,21 +258,15 @@ export function CalendarClient({
           <div className="flex justify-center gap-4 mb-6">
             <Link
               href="/sales"
-              className="flex-1 max-w-[160px] text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-3 rounded-lg border border-emerald-200 text-sm shadow-sm transition-colors"
+              className="flex-1 max-w-[148px] text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-4 rounded-lg border border-emerald-200 text-sm shadow-sm transition-colors"
             >
-              💰 売上管理{' '}
-              <span className="text-[10px] bg-emerald-200 text-emerald-900 px-1 py-0.2 rounded ml-0.5 font-normal">
-                β
-              </span>
+              💰 売上管理
             </Link>
             <Link
               href="/shift"
-              className="flex-1 max-w-[160px] text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold py-2.5 px-3 rounded-lg border border-indigo-200 text-sm shadow-sm transition-colors"
+              className="flex-1 max-w-[148px] text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold py-2.5 px-4 rounded-lg border border-indigo-200 text-sm shadow-sm transition-colors"
             >
-              🚕 シフト入力{' '}
-              <span className="text-[10px] bg-indigo-200 text-indigo-900 px-1 py-0.2 rounded ml-0.5 font-normal">
-                β
-              </span>
+              🚕 シフト入力
             </Link>
           </div>
 
@@ -438,18 +432,18 @@ export function CalendarClient({
             <FeedbackBox />
             <VenueList />
 
-            <div className="mt-6 pt-4 border-t border-gray-100 flex justify-center gap-4 max-w-sm mx-auto">
+            <div className="mt-6 pt-4 border-t border-gray-100 flex justify-center gap-4 max-w-xs mx-auto">
               <Link
                 href="/sales"
-                className="flex-1 text-center bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2 px-3 rounded-lg border border-gray-200 text-xs transition-colors shadow-sm"
+                className="flex-1 text-center bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2 px-4 rounded-lg border border-gray-200 text-xs transition-colors shadow-sm"
               >
-                💰 売上管理 β
+                💰 売上管理
               </Link>
               <Link
                 href="/shift"
-                className="flex-1 text-center bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2 px-3 rounded-lg border border-gray-200 text-xs transition-colors shadow-sm"
+                className="flex-1 text-center bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2 px-4 rounded-lg border border-gray-200 text-xs transition-colors shadow-sm"
               >
-                🚕 シフト入力 β
+                🚕 シフト入力
               </Link>
             </div>
 

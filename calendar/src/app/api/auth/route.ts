@@ -1,30 +1,77 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  ADMIN_CORRECTIONS_COOKIE_NAME,
+  buildAdminSessionCookieOptions,
+  createAdminSessionToken,
+  verifyAdminPassword,
+} from '@/lib/eventCorrections/auth';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+function jsonNoStore(body: unknown, status: number): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const { password } = await request.json();
-    const correctPassword = process.env.ADMIN_PASSWORD;
-
-    if (!correctPassword) {
-      console.error('[auth] ADMIN_PASSWORD not set in environment variables');
-      return NextResponse.json(
-        { success: false, message: 'サーバー設定エラー' },
-        { status: 500 }
+    const body = (await request.json()) as { password?: unknown };
+    if (typeof body?.password !== 'string') {
+      return jsonNoStore(
+        { success: false, message: 'パスワードを入力してください' },
+        400
       );
     }
 
-    if (password === correctPassword) {
-      return NextResponse.json({ success: true });
-    } else {
-      return NextResponse.json(
-        { success: false, message: 'パスワードが間違っています' },
-        { status: 401 }
+    const verified = verifyAdminPassword(body.password);
+    if (!verified.ok) {
+      if (verified.status === 503) {
+        console.error('[auth] ADMIN_PASSWORD not set in environment variables');
+        return jsonNoStore(
+          { success: false, message: 'サーバー設定エラー' },
+          500
+        );
+      }
+      return jsonNoStore(
+        { success: false, message: 'パスワードが正しくありません' },
+        401
       );
     }
+
+    const sessionToken = createAdminSessionToken();
+    if (!sessionToken) {
+      console.error(
+        '[auth] EVENT_CORRECTIONS_ADMIN_SESSION_SECRET not set or too short'
+      );
+      return jsonNoStore(
+        { success: false, message: 'サーバーのセッション設定が未完了です' },
+        503
+      );
+    }
+
+    const response = jsonNoStore({ success: true }, 200);
+    response.cookies.set(
+      ADMIN_CORRECTIONS_COOKIE_NAME,
+      sessionToken,
+      buildAdminSessionCookieOptions()
+    );
+    return response;
   } catch {
-    return NextResponse.json(
+    return jsonNoStore(
       { success: false, message: '認証処理でエラーが発生しました' },
-      { status: 500 }
+      500
     );
   }
+}
+
+export async function DELETE() {
+  const response = jsonNoStore({ success: true }, 200);
+  response.cookies.set(ADMIN_CORRECTIONS_COOKIE_NAME, '', {
+    ...buildAdminSessionCookieOptions(),
+    maxAge: 0,
+  });
+  return response;
 }

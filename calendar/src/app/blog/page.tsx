@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { client } from '@/libs/client';
+import { client } from '@/lib/microcms';
 import { BlogResponse } from '@/types/blog';
 
 export const revalidate = 60; // Cache posts for 60 seconds (ISR)

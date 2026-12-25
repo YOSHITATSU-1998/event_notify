@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Notice } from '@/types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -10,8 +11,8 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export default function MessagesPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -23,25 +24,6 @@ export default function MessagesPage() {
   const [isActive, setIsActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
-
-  // 認証
-  const handleLogin = async () => {
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setIsAuthenticated(true);
-      } else {
-        alert(data.message || 'パスワードが正しくありません');
-      }
-    } catch {
-      alert('認証サーバーとの通信に失敗しました');
-    }
-  };
 
   // お知らせ一覧取得
   const fetchNotices = async () => {
@@ -56,8 +38,22 @@ export default function MessagesPage() {
   };
 
   useEffect(() => {
-    if (isAuthenticated) fetchNotices();
-  }, [isAuthenticated]);
+    fetchNotices();
+  }, []);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await fetch('/api/auth', {
+        method: 'DELETE',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+    } finally {
+      router.refresh();
+      setIsLoggingOut(false);
+    }
+  };
 
   // 公開ポータルのISRキャッシュを即時破棄（ベストエフォート）
   const revalidateNoticesCache = async () => {
@@ -65,7 +61,8 @@ export default function MessagesPage() {
       await fetch('/api/admin/revalidate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, scope: 'notices' }),
+        credentials: 'same-origin',
+        body: JSON.stringify({ scope: 'notices' }),
       });
     } catch {
       // 失敗時も最大5分で自動反映されるためUIエラーにはしない
@@ -129,35 +126,6 @@ export default function MessagesPage() {
     }
   };
 
-  // 認証前
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white p-8 rounded-lg shadow-lg max-w-md w-full">
-          <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-            管理者ページ
-          </h1>
-          <div className="space-y-4">
-            <input
-              type="password"
-              placeholder="パスワードを入力"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
-            />
-            <button
-              onClick={handleLogin}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-            >
-              ログイン
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-3xl mx-auto px-4">
@@ -176,10 +144,11 @@ export default function MessagesPage() {
                 管理者TOPへ
               </Link>
               <button
-                onClick={() => setIsAuthenticated(false)}
-                className="bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg text-sm transition-colors"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="bg-gray-300 hover:bg-gray-400 disabled:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm transition-colors"
               >
-                ログアウト
+                {isLoggingOut ? '処理中...' : 'ログアウト'}
               </button>
             </div>
           </div>

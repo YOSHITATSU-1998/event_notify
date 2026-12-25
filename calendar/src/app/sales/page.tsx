@@ -207,7 +207,7 @@ export default function SalesPage() {
               <span>←</span>
               <span>カレンダー</span>
             </Link>
-            <h1 className="text-xl font-bold text-gray-800">売上管理 <span className="text-xs bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded ml-1 font-normal">β</span></h1>
+            <h1 className="text-xl font-bold text-gray-800">売上管理</h1>
             <div className="w-16"></div>
           </div>
 

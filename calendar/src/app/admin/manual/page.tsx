@@ -3,16 +3,16 @@
 import { useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export default function ManualEventPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-  
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
   // フォームの状態
   const [eventType, setEventType] = useState('');
   const [title, setTitle] = useState('');
@@ -28,23 +28,17 @@ export default function ManualEventPage() {
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // 認証処理
-  const handleLogin = async () => {
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+      await fetch('/api/auth', {
+        method: 'DELETE',
+        cache: 'no-store',
+        credentials: 'same-origin',
       });
-      const data = await res.json();
-      if (data.success) {
-        setIsAuthenticated(true);
-        setAuthError('');
-      } else {
-        setAuthError(data.message || 'パスワードが間違っています');
-      }
-    } catch {
-      setAuthError('認証サーバーとの通信に失敗しました');
+    } finally {
+      router.refresh();
+      setIsLoggingOut(false);
     }
   };
 
@@ -189,7 +183,8 @@ export default function ManualEventPage() {
         await fetch('/api/admin/revalidate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password, scope: 'events' }),
+          credentials: 'same-origin',
+          body: JSON.stringify({ scope: 'events' }),
         });
       } catch {
         // 失敗時も最大5分で自動反映
@@ -218,49 +213,6 @@ export default function ManualEventPage() {
       setIsSubmitting(false);
     }
   };
-
-  // 認証前の画面
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white p-8 rounded-lg shadow-lg max-w-md w-full">
-          <div className="text-center mb-6">
-            <Link href="/admin" className="text-blue-600 hover:underline text-sm">
-              ← 管理者ページに戻る
-            </Link>
-          </div>
-          
-          <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-            手動イベント追加
-          </h1>
-          
-          <p className="text-center text-gray-600 mb-6">
-            イベント情報を手動で追加するには認証が必要です
-          </p>
-          
-          <div className="space-y-4">
-            <input
-              type="password"
-              placeholder="パスワードを入力"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
-            />
-            <button
-              onClick={handleLogin}
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-            >
-              ログイン
-            </button>
-            {authError && (
-              <div className="text-red-600 text-center text-sm">{authError}</div>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // 今日の日付を取得（最小値用）
   const today = new Date().toISOString().split('T')[0];
@@ -436,10 +388,11 @@ export default function ManualEventPage() {
           {/* ログアウト */}
           <div className="text-center pt-6 mt-8 border-t border-gray-200">
             <button
-              onClick={() => setIsAuthenticated(false)}
-              className="text-gray-500 hover:text-gray-700 text-sm"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="text-gray-500 hover:text-gray-700 disabled:text-gray-400 text-sm"
             >
-              ログアウト
+              {isLoggingOut ? '処理中...' : 'ログアウト'}
             </button>
           </div>
         </div>
