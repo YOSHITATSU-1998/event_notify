@@ -37,6 +37,13 @@ export default function AppFooter() {
       </p>
       <p className="space-x-3 text-[10px] text-gray-400">
         <Link
+          href="/about"
+          className="hover:underline hover:text-gray-600"
+        >
+          運営者情報
+        </Link>
+        <span className="text-gray-200">|</span>
+        <Link
           href="/privacy-policy"
           className="hover:underline hover:text-gray-600"
         >

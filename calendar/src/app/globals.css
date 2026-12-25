@@ -450,3 +450,61 @@ body {
     font-size: 1rem !important; /* スマホ版：大きさを元のまま維持 */
   }
 }
+
+/* ========================================
+   Aboutページ (/about) 用モーション定義 (Ver.4.17)
+   ======================================== */
+@keyframes aboutFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes aboutFlowDash {
+  0% {
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes aboutPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.about-float {
+  animation: aboutFloat 5.5s ease-in-out infinite;
+}
+
+.about-float-delayed {
+  animation: aboutFloat 6.8s ease-in-out 1.4s infinite;
+}
+
+.about-flow-line {
+  stroke-dasharray: 7 7;
+  animation: aboutFlowDash 1.2s linear infinite;
+}
+
+.about-pop-in {
+  animation: aboutPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-float,
+  .about-float-delayed,
+  .about-flow-line,
+  .about-pop-in {
+    animation: none !important;
+  }
+}
