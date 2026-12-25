@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { venueLinks, FEEDBACK_FORM_URL } from '@/lib/constants';
@@ -76,6 +76,16 @@ export default function Portal() {
   const [eventsReadyMs, setEventsReadyMs] = useState<number | null>(null);
   const [eventsFetchMs, setEventsFetchMs] = useState<number | null>(null);
   const [weatherReadyMs, setWeatherReadyMs] = useState<number | null>(null);
+  const mountOriginMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    const now = performance.now();
+    mountOriginMsRef.current = now > 2000 ? now : 0;
+  }, []);
+
+  const getElapsedMs = () => {
+    return Math.max(0, Math.round(performance.now() - mountOriginMsRef.current));
+  };
 
   // マウント時に今日の日付を設定
   useEffect(() => {
@@ -101,7 +111,7 @@ export default function Portal() {
       setWeather({ icon: mapped.icon, text: mapped.text, temp, timeStr });
       setWeatherError(false);
       setWeatherReadyMs((prev) =>
-        prev === null ? Math.round(performance.now()) : prev
+        prev === null ? getElapsedMs() : prev
       );
     } catch (error) {
       console.error('天気情報の取得に失敗しました:', error);
@@ -126,7 +136,7 @@ export default function Portal() {
         if (error) throw error;
         setEvents(data || []);
         setEventsFetchMs(Math.round(performance.now() - fetchStart));
-        setEventsReadyMs(Math.round(performance.now()));
+        setEventsReadyMs(getElapsedMs());
       } catch (error) {
         console.error('本日のイベントフェッチエラー:', error);
       } finally {

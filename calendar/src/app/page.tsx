@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import HolidayJp from '@holiday-jp/holiday_jp';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import EventSection from '@/components/EventSection';
 import FeedbackBox from '@/components/FeedbackBox';
 import VenueList from '@/components/VenueList';
 import AppFooter from '@/components/AppFooter';
+import { CalendarCsrPerfPanel } from './CalendarCsrPerfPanel';
 
 // ユーザーローカル時間で今日の日付を取得する関数
 const getLocalToday = () => {
@@ -37,6 +38,19 @@ export default function Home() {
   const [shiftDates, setShiftDates] = useState<Record<string, boolean>>({});
   const [salesData, setSalesData] = useState<Record<string, number | null>>({});
   const [goalAmount, setGoalAmount] = useState<number>(0);
+  const [monthlyFetchMs, setMonthlyFetchMs] = useState<number | null>(null);
+  const [dayFetchMs, setDayFetchMs] = useState<number | null>(null);
+  const [allReadyMs, setAllReadyMs] = useState<number | null>(null);
+  const mountOriginMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    const now = performance.now();
+    mountOriginMsRef.current = now > 2000 ? now : 0;
+  }, []);
+
+  const getElapsedFromLoadOrMount = () => {
+    return Math.max(0, Math.round(performance.now() - mountOriginMsRef.current));
+  };
 
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth(); // 0-11
@@ -118,6 +132,7 @@ export default function Home() {
       console.log(`データ取得範囲: ${firstDay} から ${lastDate}`);
 
       try {
+        const fetchStart = performance.now();
         const { data, error } = await supabase
           .from('events')
           .select('date')
@@ -139,6 +154,7 @@ export default function Home() {
 
         console.log('日別カウント:', counts);
         setMonthlyEvents(counts);
+        setMonthlyFetchMs(Math.round(performance.now() - fetchStart));
 
       } catch (error) {
         console.error('取得エラー:', error);
@@ -162,6 +178,7 @@ export default function Home() {
       });
 
       try {
+        const fetchStart = performance.now();
         const { data, error } = await supabase
           .from('events')
           .select('*')
@@ -171,6 +188,10 @@ export default function Home() {
         console.log(`取得イベント数: ${data?.length || 0}件`);
         if (error) throw error;
         setEvents(data || []);
+        setDayFetchMs(Math.round(performance.now() - fetchStart));
+        setAllReadyMs((prev) =>
+          prev === null ? getElapsedFromLoadOrMount() : prev
+        );
       } catch (error) {
         console.error('日別データ取得エラー:', error);
       } finally {
@@ -290,6 +311,12 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
+        <CalendarCsrPerfPanel
+          monthlyFetchMs={monthlyFetchMs}
+          dayFetchMs={dayFetchMs}
+          allReadyMs={allReadyMs}
+          isLoadingDay={loading}
+        />
         {/* 全体を1つの白い背景でまとめる */}
         <div className="bg-white rounded-lg shadow-lg p-8">
           <h1 className="text-3xl font-bold text-center text-gray-800 mb-4 drop-shadow-lg">
