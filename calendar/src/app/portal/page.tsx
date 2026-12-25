@@ -9,6 +9,7 @@ import EventSection from '@/components/EventSection';
 import VenueList from '@/components/VenueList';
 import FeedbackBox from '@/components/FeedbackBox';
 import AppFooter from '@/components/AppFooter';
+import { PortalCsrPerfPanel } from './PortalCsrPerfPanel';
 
 type WeatherInfo = {
   icon: string;
@@ -72,6 +73,9 @@ export default function Portal() {
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [weatherError, setWeatherError] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [eventsReadyMs, setEventsReadyMs] = useState<number | null>(null);
+  const [eventsFetchMs, setEventsFetchMs] = useState<number | null>(null);
+  const [weatherReadyMs, setWeatherReadyMs] = useState<number | null>(null);
 
   // マウント時に今日の日付を設定
   useEffect(() => {
@@ -96,6 +100,9 @@ export default function Portal() {
 
       setWeather({ icon: mapped.icon, text: mapped.text, temp, timeStr });
       setWeatherError(false);
+      setWeatherReadyMs((prev) =>
+        prev === null ? Math.round(performance.now()) : prev
+      );
     } catch (error) {
       console.error('天気情報の取得に失敗しました:', error);
       setWeatherError(true);
@@ -108,6 +115,7 @@ export default function Portal() {
 
     const fetchTodayEvents = async () => {
       setLoadingEvents(true);
+      const fetchStart = performance.now();
       try {
         const { data, error } = await supabase
           .from('events')
@@ -117,6 +125,8 @@ export default function Portal() {
 
         if (error) throw error;
         setEvents(data || []);
+        setEventsFetchMs(Math.round(performance.now() - fetchStart));
+        setEventsReadyMs(Math.round(performance.now()));
       } catch (error) {
         console.error('本日のイベントフェッチエラー:', error);
       } finally {
@@ -165,7 +175,14 @@ export default function Portal() {
 
   return (
     <div className="min-h-screen bg-gray-100 py-6 px-4">
-      <div className="max-w-xl mx-auto bg-white rounded-lg shadow-md p-6">
+      <div className="max-w-xl mx-auto">
+        <PortalCsrPerfPanel
+          eventsReadyMs={eventsReadyMs}
+          eventsFetchMs={eventsFetchMs}
+          weatherReadyMs={weatherReadyMs}
+          isLoadingEvents={loadingEvents}
+        />
+        <div className="bg-white rounded-lg shadow-md p-6">
         <h1 className="text-2xl font-bold text-center text-gray-800 border-b-2 border-blue-500 pb-3 mb-4">
           福岡イベント情報
         </h1>
@@ -260,6 +277,7 @@ export default function Portal() {
 
         {/* 共通フッター */}
         <AppFooter />
+        </div>
       </div>
     </div>
   );
