@@ -1,4 +1,4 @@
-# 福岡イベント自動通知システム Ver.4.17
+# 福岡イベント自動通知システム Ver.4.18
 
 **公開ポータルURL**: [https://fukuoka-events-calendar.com/portal](https://fukuoka-events-calendar.com/portal)
 
@@ -543,6 +543,7 @@ CREATE TABLE events (
 | **4.16** | **ポータル・カレンダー表示最適化（Proxy × 日付別ISR ＆ 4経路オンデマンド再検証）**: Vercel Functionsリージョンを東京（`hnd1`）へ移行の上、`/` および `/portal` に Next.js 16 Proxy によるJST日付別内部リライト＋5分ISR（CDNキャッシュ）を導入。深夜00:00 JSTの日付ズレを構造的に排除しつつ初回アクセスを大幅に高速化（CLS `0.000`、カレンダー当月内日付切替0ms化、天気バナー非同期固定高化）。AI承認・管理者取消・お知らせCRUD・手動イベント登録の4経路から即時キャッシュ破棄（`revalidateTag` / `revalidatePath`）が発火する仕組みを接続し、本番検証完了。 |
 | **4.16.1** | **リポジトリ棚卸し・不要ファイル整理・`β`表記撤去・`/admin` 共通Cookieセッション統一**: Git追跡中の `__pycache__/*.pyc`（12ファイル）、二重ディレクトリ `event_notify/site/manual.html`、Next.js初期未使用SVG5個、`storage/last_sent.txt`、`run/` 等を削除・整理し、`calendar/src/libs/client.ts` を `calendar/src/lib/microcms.ts` へ統合。カレンダーおよび売上管理・シフト入力の `β` 表記を削除・バランス調整。さらに `/admin/layout.tsx` による共通サーバー認証（12時間有効 HMAC HttpOnly Cookie）へ統一し、1度のログインで全4管理画面を往復可能化（ログイン画面へ「← カレンダーに戻る」ボタン追加、`/api/admin/revalidate` のCookie認証化、重複ログインコード撤去）。 |
 | **4.17** | **インタラクティブ運営者情報ページ（`/about`）の新設とフッター導線追加**: サイト信頼性向上（E-E-A-T・AdSense基盤）およびサービス紹介のため、外部アニメーションライブラリ不使用の軽量CSSモーション・カウントアップ・Bento Grid・光が流れるインタラクティブ組織図（タップで各担当の役割と安全ルールを展開表示）を備えた `/about` ページを完全静的生成（`○ /about`）で新設。共通フッター（`AppFooter`）へ「運営者情報」リンクを追加。 |
+| **4.18** | **SEO・AdSense審査基盤整備（`sitemap.xml` / `robots.txt` / `ads.txt` / 動的メタデータ / ブログ全件取得＆回遊性改善）**: `sitemap.ts`（60秒ISR・計21URL自動追従）・`robots.ts`・`public/ads.txt` を新設。microCMS 既定10件制限による11記事目以降欠落バグを `fetchAllBlogPosts()` ページング全件取得で解消し、ブログ記事ごとの動的 `generateMetadata`・`dynamicParams = true`・`<AppFooter />` を実装。全公開ページへの固有 `title` / `description` / `canonical` 付与（`/portal/flyer` は `noindex, follow`）、フッター旧 `Ver.4.6` 削除＆ポータル・ブログ導線追加、プライバシーポリシー拡充、7会場（8系統）表記統一を実施し、本番実機検証（全10項目）を完了。 |
 
 ## 📄 ライセンス
 

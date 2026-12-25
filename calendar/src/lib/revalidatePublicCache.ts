@@ -23,8 +23,8 @@ export function revalidatePublicPages(scope: RevalidateScope = 'all'): void {
       revalidateTag(CACHE_TAG_PUBLIC_EVENTS, { expire: 0 });
       revalidateTag(CACHE_TAG_PORTAL_EVENTS, { expire: 0 });
       revalidateTag(CACHE_TAG_CALENDAR_EVENTS, { expire: 0 });
-      revalidatePath('/portal/day/[date]', 'page');
-      revalidatePath('/calendar/day/[date]', 'page');
+      revalidatePath('/(public)/portal/day/[date]', 'page');
+      revalidatePath('/(public)/calendar/day/[date]', 'page');
       revalidatePath(`/portal/day/${todayJst}`);
       revalidatePath(`/portal/day/${tomorrowJst}`);
       revalidatePath(`/calendar/day/${todayJst}`);
@@ -35,7 +35,7 @@ export function revalidatePublicPages(scope: RevalidateScope = 'all'): void {
 
     if (scope === 'notices' || scope === 'all') {
       revalidateTag(CACHE_TAG_PORTAL_NOTICES, { expire: 0 });
-      revalidatePath('/portal/day/[date]', 'page');
+      revalidatePath('/(public)/portal/day/[date]', 'page');
       revalidatePath(`/portal/day/${todayJst}`);
       revalidatePath(`/portal/day/${tomorrowJst}`);
       revalidatePath('/portal');
