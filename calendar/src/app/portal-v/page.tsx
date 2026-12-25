@@ -11,6 +11,7 @@ import {
 import { PortalPerfPanel } from './PortalPerfPanel';
 
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'hnd1';
 
 export const metadata: Metadata = {
   title: '福岡イベント情報（Ver.4.16 比較検証版）',

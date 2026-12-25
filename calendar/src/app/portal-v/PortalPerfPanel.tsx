@@ -123,7 +123,7 @@ export function PortalPerfPanel({
             Ver.4.16 試作
           </span>
           <span className="font-semibold text-slate-200">
-            SSR + 日付キーキャッシュ
+            SSR + 日付キーキャッシュ ({metrics.region})
           </span>
         </div>
         <div className="flex items-center gap-2">

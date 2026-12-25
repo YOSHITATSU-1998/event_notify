@@ -45,6 +45,7 @@ export type PortalWeatherInfo = {
 
 export type PortalServerMetrics = {
   todayJst: string;
+  region: string;
   serverDurationMs: number;
   renderedAtJst: string;
   eventsFetchedAtJst: string | null;
@@ -276,6 +277,7 @@ export async function getPortalServerData(): Promise<PortalServerData> {
     weather,
     metrics: {
       todayJst,
+      region: process.env.VERCEL_REGION || 'local',
       serverDurationMs,
       renderedAtJst,
       eventsFetchedAtJst:
