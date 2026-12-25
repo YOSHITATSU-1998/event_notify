@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 
 type CsrPerfStats = {
   ttfbMs: number | null;
@@ -111,12 +110,12 @@ export function PortalCsrPerfPanel({
           >
             再計測 (F5)
           </button>
-          <Link
+          <a
             href="/portal-v"
             className="px-2 py-0.5 rounded border border-slate-500 hover:bg-slate-800 text-slate-200 text-[11px] font-sans"
           >
             試作 /portal-v
-          </Link>
+          </a>
         </div>
       </div>
 
