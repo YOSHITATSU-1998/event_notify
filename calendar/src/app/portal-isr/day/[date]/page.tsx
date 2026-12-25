@@ -10,6 +10,7 @@ import AppFooter from '@/components/AppFooter';
 import {
   formatDateJaServer,
   formatJstTimeHMS,
+  getJstTodayStrServer,
 } from '@/lib/portalServerData';
 import { PortalIsrPerfPanel } from '../../PortalIsrPerfPanel';
 import { PortalWeatherClient } from '../../PortalWeatherClient';
@@ -19,7 +20,7 @@ export const revalidate = 300;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return [{ date: getJstTodayStrServer() }];
 }
 
 export const metadata: Metadata = {
@@ -60,7 +61,7 @@ async function fetchEventsAndNoticesForIsr(targetDate: string): Promise<{
       fetch: (input, init) =>
         fetch(input, {
           ...init,
-          cache: 'no-store',
+          next: { revalidate: 300 },
           signal: AbortSignal.timeout(6000),
         }),
     },
