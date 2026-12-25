@@ -114,7 +114,13 @@ export function PortalCsrPerfPanel({
             href="/portal-v"
             className="px-2 py-0.5 rounded border border-slate-500 hover:bg-slate-800 text-slate-200 text-[11px] font-sans"
           >
-            試作 /portal-v
+            SSR
+          </a>
+          <a
+            href="/portal-isr"
+            className="px-2 py-0.5 rounded border border-purple-400/70 hover:bg-slate-800 text-purple-200 text-[11px] font-sans"
+          >
+            ISR
           </a>
         </div>
       </div>
