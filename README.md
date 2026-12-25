@@ -1,4 +1,4 @@
-# 福岡イベント自動通知システム Ver.4.18
+# 福岡イベント自動通知システム Ver.4.18.1
 
 **公開ポータルURL**: [https://fukuoka-events-calendar.com/portal](https://fukuoka-events-calendar.com/portal)
 
@@ -544,6 +544,7 @@ CREATE TABLE events (
 | **4.16.1** | **リポジトリ棚卸し・不要ファイル整理・`β`表記撤去・`/admin` 共通Cookieセッション統一**: Git追跡中の `__pycache__/*.pyc`（12ファイル）、二重ディレクトリ `event_notify/site/manual.html`、Next.js初期未使用SVG5個、`storage/last_sent.txt`、`run/` 等を削除・整理し、`calendar/src/libs/client.ts` を `calendar/src/lib/microcms.ts` へ統合。カレンダーおよび売上管理・シフト入力の `β` 表記を削除・バランス調整。さらに `/admin/layout.tsx` による共通サーバー認証（12時間有効 HMAC HttpOnly Cookie）へ統一し、1度のログインで全4管理画面を往復可能化（ログイン画面へ「← カレンダーに戻る」ボタン追加、`/api/admin/revalidate` のCookie認証化、重複ログインコード撤去）。 |
 | **4.17** | **インタラクティブ運営者情報ページ（`/about`）の新設とフッター導線追加**: サイト信頼性向上（E-E-A-T・AdSense基盤）およびサービス紹介のため、外部アニメーションライブラリ不使用の軽量CSSモーション・カウントアップ・Bento Grid・光が流れるインタラクティブ組織図（タップで各担当の役割と安全ルールを展開表示）を備えた `/about` ページを完全静的生成（`○ /about`）で新設。共通フッター（`AppFooter`）へ「運営者情報」リンクを追加。 |
 | **4.18** | **SEO・AdSense審査基盤整備（`sitemap.xml` / `robots.txt` / `ads.txt` / 動的メタデータ / ブログ全件取得＆回遊性改善）**: `sitemap.ts`（60秒ISR・計21URL自動追従）・`robots.ts`・`public/ads.txt` を新設。microCMS 既定10件制限による11記事目以降欠落バグを `fetchAllBlogPosts()` ページング全件取得で解消し、ブログ記事ごとの動的 `generateMetadata`・`dynamicParams = true`・`<AppFooter />` を実装。全公開ページへの固有 `title` / `description` / `canonical` 付与（`/portal/flyer` は `noindex, follow`）、フッター旧 `Ver.4.6` 削除＆ポータル・ブログ導線追加、プライバシーポリシー拡充、7会場（8系統）表記統一を実施し、本番実機検証（全10項目）を完了。 |
+| **4.18.1** | **マルチ Root Layout（Route Group 分離）による AdSense スクリプト除外**: 広告掲載対象外ページ（`/admin/*`・`/portal/flyer`・`/sales`・`/shift`）を `(no-ads)`、公開コンテンツを `(public)` へ分離し、共通シェル `RootHtmlShell.tsx` により所有権確認メタタグ・CSS・フォント・PWA・Analytics を両グループで維持しつつ `adsbygoogle.js` のみを除外ルートから物理的に0件化。`revalidatePublicCache.ts` の `revalidatePath` を Route Group 対応へ更新し、本番 HTTP 全18ルート＆実ブラウザ遷移検証を完了。 |
 
 ## 📄 ライセンス
 
