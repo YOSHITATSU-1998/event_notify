@@ -593,7 +593,13 @@ export async function handleCorrectionReviewPost(
         review_comment: '原本変更により無効',
         reviewed_by: 'system',
       });
-      if (!autoReject.ok && autoReject.reason === 'storage_error') {
+      if (!autoReject.ok) {
+        if (autoReject.reason === 'conflict') {
+          return createJsonResponse(
+            { status: 'error', error: 'already_reviewed' },
+            409
+          );
+        }
         return createJsonResponse(
           { status: 'error', error: 'storage_unavailable' },
           503

@@ -58,6 +58,7 @@ class InMemoryCorrectionsRepo implements EventCorrectionsRepository {
   corrections: CorrectionRow[] = [];
   nowMsProvider: () => number;
   failNextOriginLookup = false;
+  conflictNextTransition = false;
   insertDelayMs = 0;
 
   constructor(
@@ -199,6 +200,10 @@ class InMemoryCorrectionsRepo implements EventCorrectionsRepository {
   async transitionPendingCorrection(
     params: TransitionPendingParams
   ): Promise<TransitionResult> {
+    if (this.conflictNextTransition) {
+      this.conflictNextTransition = false;
+      return { ok: false, reason: 'conflict' };
+    }
     const row = this.corrections.find(
       (c) => c.id === params.id && c.status === 'pending'
     );
@@ -357,6 +362,40 @@ test('認証・ロール分離・同一トークン誤設定拒否・許可外�
   );
   assert.equal(rCrossRole2.status, 401);
 
+  // GPT①トークンによる review POST → 401
+  const rAuditorReview = await handleCorrectionReviewPost(
+    reqJson(
+      'https://example.com/api/corrections/review',
+      'POST',
+      {
+        id: crypto.randomUUID(),
+        decision: 'approved',
+        review_comment: '越権テスト',
+      },
+      { Authorization: `Bearer ${env.EVENT_CORRECTIONS_TOKEN_AUDITOR}` }
+    ),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(rAuditorReview.status, 401);
+
+  // GPT②トークンによる request POST → 401
+  const rReviewerRequest = await handleCorrectionRequestPost(
+    reqJson(
+      'https://example.com/api/corrections/request',
+      'POST',
+      {
+        data_hash: HASH_A,
+        expected_original_time: null,
+        corrected_time: '10:00',
+        reason: '越権テスト',
+        source_url: 'https://example.org/program',
+      },
+      { Authorization: `Bearer ${env.EVENT_CORRECTIONS_TOKEN_REVIEWER}` }
+    ),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(rReviewerRequest.status, 401);
+
   // GPT①とGPT②のトークン同一設定 → fail-closed で認証拒否(401)
   const sameTokenEnv = createEnv({
     EVENT_CORRECTIONS_TOKEN_AUDITOR: 'same-token-value-123456',
@@ -479,6 +518,66 @@ test('バリデーション: expected_original_time欠落拒否・明示null受�
   );
   assert.equal(rMismatch.status, 409);
   assert.equal((await rMismatch.json()).error, 'original_changed');
+
+  // 本文 8 KiB (8192 bytes) 超過 → 413 payload_too_large (request / review)
+  const oversizedBody = JSON.stringify({
+    data_hash: HASH_A,
+    expected_original_time: null,
+    corrected_time: '10:00',
+    reason: 'あ'.repeat(3000), // 9000 bytes超
+    source_url: 'https://example.org/program',
+  });
+  const r413Request = await handleCorrectionRequestPost(
+    new Request('https://example.com/api/corrections/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: oversizedBody,
+    }),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(r413Request.status, 413);
+  assert.equal((await r413Request.json()).error, 'payload_too_large');
+
+  const authReviewer = {
+    Authorization: `Bearer ${env.EVENT_CORRECTIONS_TOKEN_REVIEWER}`,
+  };
+  const r413Review = await handleCorrectionReviewPost(
+    new Request('https://example.com/api/corrections/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authReviewer },
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        decision: 'approved',
+        review_comment: 'あ'.repeat(3000),
+      }),
+    }),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(r413Review.status, 413);
+  assert.equal((await r413Review.json()).error, 'payload_too_large');
+
+  // Content-Type 不正 (text/plain) → 415 unsupported_media_type (request / review)
+  const r415Request = await handleCorrectionRequestPost(
+    new Request('https://example.com/api/corrections/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', ...auth },
+      body: '{}',
+    }),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(r415Request.status, 415);
+  assert.equal((await r415Request.json()).error, 'unsupported_media_type');
+
+  const r415Review = await handleCorrectionReviewPost(
+    new Request('https://example.com/api/corrections/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', ...authReviewer },
+      body: '{}',
+    }),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(r415Review.status, 415);
+  assert.equal((await r415Review.json()).error, 'unsupported_media_type');
 });
 
 test('同時送信・同時承認・承認済みと未審査の同時存在拒否・pending非公開reason・再取得整合', async () => {
@@ -649,8 +748,24 @@ test('審査前の原本変更(自動却下)・原本一時消失(pending維持)
   assert.equal((await rMissing.json()).error, 'event_temporarily_missing');
   assert.equal(repo.corrections[0].status, 'pending');
 
-  // 3) 原本が復活したが時刻が変更されていた → 追加テスト4: システムにより自動却下
+  // 3) 原本が復活したが時刻が変更されていた場合:
+  // 3a) 自動却下の遷移自体が他リクエストと競合(conflict)したときは 409 already_reviewed を返す
   repo.events.unshift({ ...savedEvent, time: '11:30' });
+  repo.conflictNextTransition = true;
+  const rAutoRejectConflict = await handleCorrectionReviewPost(
+    reqJson(
+      'https://example.com/api/corrections/review',
+      'POST',
+      { id, decision: 'approved', review_comment: '確認' },
+      authReviewer
+    ),
+    { env, nowMs: BASE_NOW_MS, repo }
+  );
+  assert.equal(rAutoRejectConflict.status, 409);
+  assert.equal((await rAutoRejectConflict.json()).error, 'already_reviewed');
+  assert.equal(repo.corrections[0].status, 'pending');
+
+  // 3b) 自動却下が正常完了したときのみ 409 original_changed_auto_rejected を返す
   const rChanged = await handleCorrectionReviewPost(
     reqJson(
       'https://example.com/api/corrections/review',
