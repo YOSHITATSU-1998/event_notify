@@ -58,7 +58,7 @@ export default function GuidePage() {
               
               <div className="bg-gray-100 rounded-xl overflow-hidden border border-gray-200 aspect-video w-full">
                 <iframe
-                  src="https://www.youtube.com/embed/HKbmpnqUrx8"
+                  src="https://www.youtube-nocookie.com/embed/HKbmpnqUrx8"
                   title="福岡イベントカレンダー 使い方ガイド"
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
